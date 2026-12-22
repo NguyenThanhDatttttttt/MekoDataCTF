@@ -1,0 +1,237 @@
+version: '2.4'
+x-runtime: &runtime
+  cpus: ${FORCAD_SERVICE_CPUS:-1.0}
+  mem_limit: ${FORCAD_SERVICE_MEMORY:-512m}
+  pids_limit: ${FORCAD_SERVICE_PIDS:-128}
+  security_opt:
+  - no-new-privileges:true
+  logging:
+    driver: json-file
+    options:
+      max-size: '10m'
+      max-file: '3'
+x-service:
+  build: &id004
+    context: .
+    dockerfile: ./docker_config/services/Dockerfile
+  env_file: &id001
+  - ./docker_config/postgres_environment.env
+  - ./docker_config/redis_environment.env
+  - ./docker_config/rabbitmq_environment.env
+  restart: on-failure
+x-celery-service:
+  build: &id002
+    context: .
+    dockerfile: ./docker_config/celery/Dockerfile
+  volumes: &id003
+  - ./checkers/:/checkers/
+  env_file: *id001
+  restart: on-failure
+services:
+  bridge:
+    <<: *runtime
+    cap_drop: [NET_RAW]
+    read_only: true
+    build:
+      context: ./docker_config/bridge
+      network: host
+    init: true
+    working_dir: /workspace/khoi-dong
+    command: [python, meko.py, bridge]
+    environment:
+      MEKO_BRIDGE_MODE: compose
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUNBUFFERED: '1'
+      MEKO_BRIDGE_SSH_STRICT: ${MEKO_BRIDGE_SSH_STRICT:-1}
+    volumes:
+    - ../../khoi-dong:/workspace/khoi-dong:ro
+    - ../../labs:/workspace/labs:ro
+    - ../../ops:/workspace/ops:ro
+    - ../../shared:/workspace/shared:ro
+    - ./collect_checker.py:/workspace/platform/ForcAD-demo/collect_checker.py:ro
+    - ./backend/.host-bridge-token:/workspace/platform/ForcAD-demo/backend/.host-bridge-token:ro
+    - ./checkers:/workspace/platform/ForcAD-demo/checkers
+    - bridge-state:/run/meko/state
+    - type: bind
+      source: ${MEKO_BRIDGE_SSH_KEY:-./docker_config/bridge/no-ssh-key}
+      target: /run/meko/input-ssh-key
+      read_only: true
+      bind:
+        create_host_path: false
+    networks:
+    - bridge-control
+    - bridge-egress
+    tmpfs:
+    - /run/meko/ssh:mode=0700
+    - /tmp:mode=1777
+    healthcheck:
+      test: [CMD, python, -c, "import socket; socket.create_connection(('127.0.0.1', 18090), 3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+  celery:
+    <<: *runtime
+    cpus: ${FORCAD_CELERY_CPUS:-2.0}
+    mem_limit: ${FORCAD_CELERY_MEMORY:-1g}
+    pids_limit: ${FORCAD_CELERY_PIDS:-256}
+    build: *id002
+    volumes: *id003
+    env_file: *id001
+    restart: on-failure
+    environment:
+    - TEST
+    - SERVICE=worker
+  flower:
+    <<: *runtime
+    build: *id002
+    volumes: *id003
+    env_file:
+    - ./docker_config/services/admin.env
+    - ./docker_config/postgres_environment.env
+    - ./docker_config/redis_environment.env
+    - ./docker_config/rabbitmq_environment.env
+    restart: on-failure
+    environment:
+    - TEST
+    - SERVICE=flower
+  initializer:
+    <<: *runtime
+    build:
+      context: .
+      dockerfile: ./docker_config/initializer/Dockerfile
+    env_file: *id001
+    volumes:
+    - ./config.yml:/config.yml:ro
+    environment:
+    - TEST
+    - CONFIG_PATH=/config.yml
+    restart: on-failure
+  ticker:
+    <<: *runtime
+    build: *id004
+    volumes:
+    - ./checkers/:/checkers/
+    - ./backend/:/app:ro
+    env_file: *id001
+    restart: on-failure
+    environment:
+    - TEST
+    - SERVICE=ticker
+  client-api:
+    <<: *runtime
+    build: *id004
+    volumes:
+    - ./backend/:/app:ro
+    env_file: *id001
+    restart: on-failure
+    environment:
+    - TEST
+    - SERVICE=api
+  admin-api:
+    <<: *runtime
+    build: *id004
+    volumes:
+    - ./backend/:/app:ro
+    - ./checkers/:/checkers/
+    env_file:
+    - ./docker_config/services/admin.env
+    - ./docker_config/postgres_environment.env
+    - ./docker_config/redis_environment.env
+    - ./docker_config/rabbitmq_environment.env
+    restart: on-failure
+    environment:
+    - TEST
+    - SERVICE=admin
+    - MEKO_BRIDGE_URL=http://bridge:18090
+    extra_hosts:
+    - host.docker.internal:host-gateway
+    networks:
+    - default
+    - bridge-control
+    depends_on:
+    - bridge
+  events:
+    <<: *runtime
+    build: *id004
+    # Dùng mã backend hiện tại (như ticker/admin-api); nếu không sẽ chạy bản cũ đóng trong image.
+    volumes:
+    - ./backend/:/app:ro
+    env_file: *id001
+    restart: on-failure
+    environment:
+    - TEST
+    - SERVICE=events
+  http-receiver:
+    <<: *runtime
+    build: *id004
+    # Bộ nhận cờ PHẢI dùng mã backend hiện tại: bản trong image không biết lab mới
+    # (vd. full_rounds) nên mọi flag hợp lệ trả HTTP 500.
+    volumes:
+    - ./backend/:/app:ro
+    env_file: *id001
+    restart: on-failure
+    environment:
+    - TEST
+    - SERVICE=http_receiver
+  nginx:
+    <<: *runtime
+    cap_drop: [NET_RAW]
+    volumes:
+    - ./front/dist/:/var/www/front:ro
+    build:
+      context: .
+      dockerfile: ./docker_config/nginx/Dockerfile
+      args:
+        DNS_RESOLVER: 127.0.0.11
+    ports:
+    - 127.0.0.1:18080:80
+    restart: on-failure
+    depends_on:
+    - flower
+    - client-api
+    - admin-api
+    - events
+    - http-receiver
+  redis:
+    <<: *runtime
+    mem_limit: ${FORCAD_REDIS_MEMORY:-768m}
+    image: redis:6.2.5-alpine
+    command:
+    - sh
+    - -c
+    - redis-server --requirepass $$REDIS_PASSWORD
+    restart: on-failure
+    sysctls:
+      net.core.somaxconn: 1024
+    env_file:
+    - ./docker_config/redis_environment.env
+  rabbitmq:
+    <<: *runtime
+    mem_limit: ${FORCAD_RABBITMQ_MEMORY:-1g}
+    pids_limit: ${FORCAD_RABBITMQ_PIDS:-256}
+    hostname: rabbitmq
+    image: rabbitmq:3.9.7-management-alpine
+    restart: on-failure
+    env_file:
+    - ./docker_config/rabbitmq_environment.env
+  postgres:
+    <<: *runtime
+    cpus: ${FORCAD_POSTGRES_CPUS:-2.0}
+    mem_limit: ${FORCAD_POSTGRES_MEMORY:-1536m}
+    pids_limit: ${FORCAD_POSTGRES_PIDS:-384}
+    image: postgres:13.4-alpine
+    volumes:
+    - ./docker_volumes/postgres/data/:/var/lib/postgresql/data/
+    env_file:
+    - ./docker_config/postgres_environment.env
+    restart: on-failure
+    command: postgres --max-connections=200
+
+networks:
+  bridge-control:
+    internal: true
+  bridge-egress:
+
+volumes:
+  bridge-state:

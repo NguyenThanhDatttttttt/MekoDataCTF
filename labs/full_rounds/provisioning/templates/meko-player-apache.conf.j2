@@ -1,0 +1,10 @@
+<VirtualHost *:80>
+    ServerName {{ meko_addresses[inventory_hostname] }}
+    ProxyRequests Off
+    ProxyPreserveHost On
+    # All public requests stay in the player process, regardless of headers.
+    ProxyPass / http://127.0.0.1:8080/ disablereuse=On
+    ProxyPassReverse / http://127.0.0.1:8080/
+    ErrorLog ${APACHE_LOG_DIR}/meko-error.log
+    CustomLog ${APACHE_LOG_DIR}/meko-access.log combined
+</VirtualHost>

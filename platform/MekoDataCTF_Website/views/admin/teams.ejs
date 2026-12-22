@@ -1,0 +1,75 @@
+<div class="a-toolbar">
+  <form action="/admin/teams" method="get" class="a-search">
+    <label class="a-field">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none"/><path d="M16 16l4 4"/></svg>
+      <input type="search" name="q" value="<%= q %>" placeholder="<%= t('admin.search') %>" aria-label="<%= t('admin.search') %>">
+    </label>
+    <button type="submit" class="a-btn a-btn-primary"><%= t('admin.searchBtn') %></button>
+    <% if (q) { %><a href="/admin/teams" class="a-btn a-btn-soft"><%= t('admin.clearSearch') %></a><% } %>
+  </form>
+  <div class="a-actions">
+    <a href="/admin/export.xlsx" class="a-btn a-btn-primary">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>
+      <%= t('admin.exportXlsx') %>
+    </a>
+    <a href="/admin/export.csv" class="a-btn a-btn-soft"><%= t('admin.exportCsv') %></a>
+  </div>
+</div>
+
+<section class="a-card">
+  <div class="a-card-head">
+    <div>
+      <h2><%= t('admin.resultCount').replace('{n}', teams.length) %></h2>
+      <% if (q) { %><p><%= t('admin.searchResult') %> “<%= q %>”</p><% } %>
+    </div>
+  </div>
+  <% if (teams.length === 0) { %>
+    <p class="a-empty"><%= t('admin.noTeams') %></p>
+  <% } else { %>
+    <table class="a-table a-teams-table">
+      <thead>
+        <tr>
+          <th class="num">#</th>
+          <th><%= t('team.name') %></th>
+          <th><%= t('team.school') %></th>
+          <th><%= t('team.members') %></th>
+          <th><%= t('team.registeredAt') %></th>
+          <th class="right"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% teams.forEach(function (tm, i) { %>
+          <tr>
+            <td class="num"><%= i + 1 %></td>
+            <td>
+              <span class="a-name">
+                <span class="a-ini" aria-hidden="true"><%= tm.name.trim().charAt(0).toUpperCase() %></span>
+                <span>
+                  <a href="/admin/teams/<%= tm.id %>"><b><%= tm.name %></b></a>
+                  <span class="a-sub a-block"><%= tm.email %></span>
+                </span>
+              </span>
+            </td>
+            <td><%= tm.school || '—' %></td>
+            <td><span class="a-count"><%= tm.member_count %></span></td>
+            <td class="a-mono a-sub"><%= tm.created_at %></td>
+            <td class="right">
+              <span class="a-actions a-actions-end">
+                <a href="/admin/teams/<%= tm.id %>" class="a-btn a-btn-soft a-btn-sm"><%= t('admin.view') %></a>
+                <form action="/admin/teams/<%= tm.id %>/submission-ban" method="post" class="inline-form" data-confirm="<%= t(tm.submission_banned ? 'admin.flagUnbanConfirm' : 'admin.flagBanConfirm') %>">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="action" value="<%= tm.submission_banned ? 'unban' : 'ban' %>">
+  <button type="submit" class="a-btn a-btn-sm <%= tm.submission_banned ? 'a-btn-soft' : 'a-btn-danger' %>"><%= t(tm.submission_banned ? 'admin.flagUnban' : 'admin.flagBan') %></button>
+</form>
+<form action="/admin/teams/<%= tm.id %>/delete" method="post" class="inline-form" data-confirm="<%= t('admin.confirmDelete') %>">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button type="submit" class="a-btn a-btn-danger a-btn-sm"><%= t('admin.delete') %></button>
+                </form>
+              </span>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>

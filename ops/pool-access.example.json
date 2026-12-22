@@ -1,0 +1,6 @@
+{
+  "team_cidrs": ["192.0.2.0/27"],
+  "management_cidrs": ["198.51.100.10/32"],
+  "protected_tcp_ports": [22, 5000, 5432, 5672, 6379, 15672, 18080, 18090],
+  "block_team_input": true
+}

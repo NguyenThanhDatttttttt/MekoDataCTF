@@ -1,0 +1,6 @@
+LABS=full_rounds,full_rounds/round2
+POOL=pool1
+TEST_IP=10.90.0.11
+WEB=http://127.0.0.1:18080/
+GATEWAY_BIND=127.0.0.1
+GATEWAY_HOP=gateway

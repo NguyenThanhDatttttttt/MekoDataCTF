@@ -1,0 +1,20 @@
+{
+  "targets": [
+    {
+      "name": "team01",
+      "url": "http://192.0.2.10:8080/health"
+    },
+    {
+      "name": "team02",
+      "url": "http://192.0.2.11:8080/health"
+    },
+    {
+      "name": "team03",
+      "url": "http://192.0.2.12:8080/health"
+    },
+    {
+      "name": "team04",
+      "url": "http://192.0.2.13:8080/health"
+    }
+  ]
+}

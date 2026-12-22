@@ -1,0 +1,62 @@
+---
+- name: Tạo thư mục helper và drop-in được bảo vệ
+  ansible.builtin.file:
+    path: '{{ item }}'
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - /usr/local/lib/meko-checker
+    - /etc/systemd/system/meko-boutique.service.d
+
+- name: Cài helper Waitress ngoài source đội chơi
+  ansible.builtin.copy:
+    src: '{{ playbook_dir }}/../app/worker_pools.py'
+    dest: /usr/local/lib/meko-checker/worker_pools.py
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart Meko Boutique
+
+- name: Dùng helper được bảo vệ thay cho bản chép trong app
+  ansible.builtin.file:
+    path: /opt/meko-boutique/worker_pools.py
+    state: absent
+
+- name: Tách Apache và tiến trình Waitress cho checker
+  ansible.builtin.template:
+    src: '{{ item.src }}'
+    dest: '{{ item.dest }}'
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - {src: meko-checker-apache.conf.j2, dest: /etc/apache2/meko-checker.conf}
+    - {src: meko-checker-apache.service.j2, dest: /etc/systemd/system/meko-checker-apache.service}
+    - {src: meko-boutique-checker.service.j2, dest: /etc/systemd/system/meko-boutique-checker.service}
+    - {src: meko-web-player-isolation.conf.j2, dest: /etc/systemd/system/meko-boutique.service.d/90-web-isolation.conf}
+    - {src: meko-player-apache.conf.j2, dest: /etc/apache2/sites-available/000-meko-boutique.conf}
+    - {src: meko-player-apache-limits.conf.j2, dest: /etc/apache2/conf-enabled/zz-meko-player-isolation.conf}
+  notify:
+    - Restart Apache
+    - Restart Meko Boutique
+    - Restart checker Apache
+
+- name: Đặt PYTHONPATH tới helper được bảo vệ
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/meko-boutique.service.d/60-lifecycle-path.conf
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      [Service]
+      Environment=PYTHONPATH=/usr/local/lib/meko-checker
+  notify: Restart Meko Boutique
+
+- name: Khởi động Apache riêng cho checker cùng hệ thống
+  ansible.builtin.systemd:
+    name: meko-checker-apache.service
+    daemon_reload: true
+    enabled: true
+    state: started

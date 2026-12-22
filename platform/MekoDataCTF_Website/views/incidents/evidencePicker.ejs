@@ -1,0 +1,10 @@
+<div class="evidence-picker" data-limit="<%= limit %>" data-remove="<%= L.removeFile %>" data-limit-error="<%= L.slots %> · <%= limit %>" data-file-error="<%= L.fileInvalid %>">
+  <label class="evidence-drop">
+    <span class="evidence-arrow" aria-hidden="true">↑</span>
+    <span class="evidence-copy"><strong><%= L.dropFiles %></strong><small id="evidence-hint"><%= L.fileHint %></small></span>
+    <span class="evidence-choose" aria-hidden="true"><%= L.chooseFiles %></span>
+    <input type="file" name="evidence" multiple <%= required ? 'required' : '' %> accept=".png,.jpg,.jpeg,.pdf,.txt,.log" aria-label="<%= L.chooseFiles %>" aria-describedby="evidence-hint">
+  </label>
+  <ul class="evidence-selection" aria-live="polite"></ul>
+  <p class="incident-upload-error evidence-error" role="alert"></p>
+</div>

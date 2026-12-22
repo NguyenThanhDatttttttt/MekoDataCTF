@@ -1,0 +1,18 @@
+<div class="incident-shell">
+  <div class="incident-heading"><div><h1><%= adminMode ? L.adminTitle : L.title %></h1><p><%= L.note %></p></div>
+    <% if(adminMode){ %><form method="post" action="/admin/incidents/delete-all" data-confirm="<%= L.deleteAllConfirm %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit" class="a-btn a-btn-danger" <%= counts.total ? '' : 'disabled' %>><%= L.deleteAll %></button></form><% } %>
+    <% if (!adminMode) { %><a class="incident-button primary" href="<%= base %>/new"><%= L.new %></a><% } %>
+  </div>
+  <% if(counts) { %><p class="incident-notice"><strong data-incident-count><%= counts.newCount %></strong> <%= L.newCount %> · <%= counts.active %> / <%= counts.total %></p><% } %>
+  <form method="get" action="<%= base %>" class="incident-filters">
+    <input name="q" maxlength="100" value="<%= filters.q %>" placeholder="<%= L.search %>" aria-label="<%= L.search %>">
+    <select name="status" aria-label="<%= L.status %>"><option value=""><%= L.status %>: <%= L.all %></option><% Object.entries(L.statuses).forEach(([key,label])=>{ %><option value="<%= key %>" <%= filters.status===key?'selected':'' %>><%= label %></option><% }) %></select>
+    <select name="category" aria-label="<%= L.category %>"><option value=""><%= L.category %>: <%= L.all %></option><% Object.entries(L.categories).forEach(([key,label])=>{ %><option value="<%= key %>" <%= filters.category===key?'selected':'' %>><%= label %></option><% }) %></select>
+    <button class="incident-button"><%= L.filter %></button><a href="<%= base %>" class="incident-button"><%= L.refresh %></a>
+  </form>
+  <div class="incident-card incident-table-wrap"><table class="incident-table"><thead><tr><th>#</th><% if(adminMode){ %><th><%= L.team %></th><% } %><th><%= L.subject %></th><th><%= L.category %></th><th><%= L.impact %></th><th><%= L.status %></th><th><%= L.updated %> (UTC+7)</th></tr></thead><tbody>
+    <% rows.forEach(row=>{ %><tr><td>SC-<%= String(row.id).padStart(5,'0') %></td><% if(adminMode){ %><td><%= row.team_name %></td><% } %><td><a href="<%= base %>/<%= row.id %>"><%= row.title %></a><% if(adminMode&&row.assignee_name){ %><small><%= L.assignee %>: <%= row.assignee_name %></small><% } %></td><td><%= L.categories[row.category] %></td><td><%= L.impacts[row.impact] %></td><td><span class="incident-status state-<%= row.status %>"><%= L.statuses[row.status] %></span></td><td><%= new Date(row.updated_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour12:false}) %></td></tr><% }) %>
+    <% if(!rows.length){ %><tr><td colspan="<%= adminMode ? 7 : 6 %>"><%= L.empty %></td></tr><% } %>
+  </tbody></table></div>
+  <div class="incident-filters"><% const query=new URLSearchParams(filters); if(page>1){query.set('page',page-1); %><a class="incident-button" href="<%= base %>?<%= query.toString() %>"><%= L.previous %></a><% } if(hasNext){query.set('page',page+1); %><a class="incident-button" href="<%= base %>?<%= query.toString() %>"><%= L.next %></a><% } %></div>
+</div>

@@ -1,0 +1,10 @@
+# Điền thông tin riêng của sandbox trong all.yml trên máy triển khai.
+meko_team_passwords:
+  team1: ""
+  team2: ""
+  team3: ""
+meko_staff_secret: ""
+meko_addresses:
+  team1: "10.90.0.11"
+  team2: "10.90.0.12"
+  team3: "10.90.0.13"

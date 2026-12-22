@@ -1,0 +1,51 @@
+[
+  {
+    "name": "Scores remains the primary criterion",
+    "rows": [
+      {"name":"team2","attack_raw":0,"defense_raw":0,"sla":1},
+      {"name":"team1","attack_raw":3000,"defense_raw":0,"sla":0.5}
+    ],
+    "order": ["team1","team2"], "ranks": [1,2]
+  },
+  {
+    "name": "Equal Scores prefers higher SLA",
+    "rows": [
+      {"name":"team1","attack_raw":0,"defense_raw":0,"sla":0.1},
+      {"name":"team2","attack_raw":0,"defense_raw":-1200,"sla":0.2}
+    ],
+    "order": ["team2","team1"], "ranks": [1,2]
+  },
+  {
+    "name": "Equal Scores and SLA prefers higher Attack",
+    "rows": [
+      {"name":"team1","attack_raw":0,"defense_raw":0,"sla":0.1},
+      {"name":"team2","attack_raw":300,"defense_raw":-300,"sla":0.1}
+    ],
+    "order": ["team2","team1"], "ranks": [1,2]
+  },
+  {
+    "name": "Equal Scores SLA Attack prefers less negative Defense",
+    "rows": [
+      {"name":"team1","attack_raw":30,"defense_raw":-60,"sla":0},
+      {"name":"team2","attack_raw":30,"defense_raw":-30,"sla":0}
+    ],
+    "order": ["team2","team1"], "ranks": [1,2]
+  },
+  {
+    "name": "Identical performance shares rank with deterministic name order",
+    "rows": [
+      {"name":"team2","attack_raw":0,"defense_raw":0,"sla":1},
+      {"name":"team3","attack_raw":0,"defense_raw":0,"sla":0.5},
+      {"name":"team1","attack_raw":0,"defense_raw":0,"sla":1}
+    ],
+    "order": ["team1","team2","team3"], "ranks": [1,1,3]
+  },
+  {
+    "name": "Compare actual values before display rounding",
+    "rows": [
+      {"name":"team1","attack_raw":0,"defense_raw":0,"sla":0.1},
+      {"name":"team2","attack_raw":0,"defense_raw":0,"sla":0.10000001}
+    ],
+    "order": ["team2","team1"], "ranks": [1,2]
+  }
+]

@@ -1,0 +1,44 @@
+<% groupedAccounts.forEach(function (group) { %>
+<section class="a-card">
+  <div class="a-card-head">
+    <h2><%= t('admin.' + group.key) %> <span class="a-count"><%= group.rows.length %></span></h2>
+  </div>
+  <% if (!group.rows.length) { %>
+    <p class="a-empty"><%= t('admin.accountEmpty') %></p>
+  <% } else { %>
+    <table class="a-table a-accounts-table">
+      <thead><tr>
+        <th><%= t('admin.accountName') %></th>
+        <th><%= t('admin.accountEmail') %></th>
+        <th><%= t('admin.accountStudent') %></th>
+        <th><%= t('admin.accountTeam') %></th>
+        <th><%= t('admin.accountRole') %></th>
+        <th><%= t('admin.accountCreated') %></th>
+        <th class="right"></th>
+      </tr></thead>
+      <tbody>
+      <% group.rows.forEach(function (account) {
+        const confirm = t('admin.accountConfirm').replace('{email}', account.email).replace('{student}', account.student_id || '—')
+          + (account.is_captain ? ' ' + t('admin.accountCaptainConfirm') : '');
+      %>
+        <tr>
+          <td><b><%= account.full_name || '—' %></b></td>
+          <td><%= account.email %></td>
+          <td class="a-mono"><%= account.student_id || '—' %></td>
+          <td><% if (account.team_id) { %><a href="/admin/teams/<%= account.team_id %>"><%= account.team_name %></a><% } else { %>—<% } %></td>
+          <td><%= account.team_id ? t(account.is_captain ? 'admin.accountCaptain' : 'admin.accountMember') : '—' %></td>
+          <td class="a-sub"><%= account.created_at %></td>
+          <td class="right">
+            <form action="/admin/accounts/<%= account.id %>/delete" method="post" class="inline-form" data-confirm="<%= confirm %>">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="confirm" value="DELETE ACCOUNT">
+              <button type="submit" class="a-btn a-btn-danger a-btn-sm"><%= t('admin.accountDelete') %></button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  <% } %>
+</section>
+<% }) %>

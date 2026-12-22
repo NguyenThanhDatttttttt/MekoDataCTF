@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="<%= lang %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>WORLD ARENA · ATTACK / DEFENSE</title>
+  <meta name="description" content="<%= t('site.tagline') %>">
+  <link rel="icon" href="/images/world.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Orbitron:wght@500;700;800;900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/arena-ui/dashboard.css">
+  <link rel="stylesheet" href="/arena-ui/scoreboard.css?v=space-health-flow3">
+  <link rel="preload" as="image" href="/arena-ui/assets/space-bg.webp">
+  <script src="/js/scoreboard-sound.js?v=single-shot1" defer></script>
+  <script src="/js/ship-health.js?v=space-health-flow1" defer></script>
+  <script type="module" src="/arena-ui/arena3d/main.js?v=ranking-sla-attack-defense1"></script>
+  <%# scoreboard-ui.js phải gắn listener trước khi arena.js nhận trạng thái đầu tiên. %>
+  <script src="/js/checker-batches.js?v=boss-sync2" defer></script>
+  <script src="/js/scoreboard-ranking.js?v=1" defer></script>
+  <script src="/js/scoreboard-ui.js?v=ranking-sla-attack-defense1" defer></script>
+  <script src="/js/arena.js?v=ranking-sla-attack-defense1" defer></script>
+</head>
+<body class="scoreboard-page">
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Trang chủ MekoDataCTF"><span class="brand-mark">M<span>+</span></span><span class="brand-name">MEKO<span>DATA</span><small>CYBER RANGE</small></span></a>
+    <div class="event-label"><span class="live-dot"></span><span>ATTACK / DEFENSE</span><i></i><span>WORLD ARENA</span></div>
+    <div class="scoreboard-top-actions">
+      <button class="combat-sound" type="button" data-combat-sound aria-pressed="false" aria-label="Bật âm thanh giao chiến" title="Bật âm thanh">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M3 9h4l5-4v14l-5-4H3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1Z"/>
+          <g class="sound-waves" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/>
+          </g>
+          <path class="sound-muted" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m16 9 5 6m0-6-5 6"/>
+        </svg>
+      </button>
+      <a class="top-link" href="https://cyberrange.example.invalid/home" target="_blank" rel="noreferrer">CYBERRANGE <span>↗</span></a>
+    </div>
+  </header>
+  <main class="warzone" data-arena>
+    <section class="arena" id="arena" aria-label="Sân đấu tấn công và phòng thủ">
+      <canvas id="arena-canvas" aria-hidden="true"></canvas>
+      <div class="arena-hud">
+        <div class="hud-round"><span class="live-dot"></span><b data-phase>READY</b><small data-tick>—</small><b class="hud-timer" data-timer>--:--</b></div>
+        <div class="hud-plates" id="hud-plates"></div>
+        <div class="hud-feed" id="hud-feed" aria-live="polite"></div>
+      </div>
+    </section>
+    <progress data-progress value="0" max="120" hidden></progress>
+
+    <section class="score-section">
+      <div class="section-heading">
+        <div><div class="eyebrow"><span class="eyebrow-line"></span> LIVE STANDINGS</div><h2>Điểm tấn công &amp; phòng thủ</h2></div>
+        <div class="live-status"><span class="live-dot" id="connection-dot"></span><span data-live role="status">Đang kết nối…</span><span class="updated" data-updated>Chờ dữ liệu cuộc thi.</span></div>
+      </div>
+      <div class="table-wrap"><table class="score-table">
+        <thead><tr><th>#</th><th>TÊN ĐỘI</th><th>FLAGPOINTS</th><th>SCORES</th><th>FLAG ĐÃ LẤY</th><th>ĐIỂM LẤY FLAG</th><th>ĐIỂM MẤT FLAG</th><th>SLA</th></tr></thead>
+        <tbody data-ranking><tr><td colspan="8" class="loading">Đang tải điểm…</td></tr></tbody>
+      </table></div>
+      <div class="score-legend">
+        <span><i class="legend-a"></i> Round <b data-stat-round>—</b></span>
+        <span><i class="legend-s"></i> Service UP <b data-stat-up>—</b></span>
+        <span><i class="legend-d"></i> Captures <b data-stat-captures>—</b></span>
+        <span class="score-equation">Bảng hiển thị tick đã chấm gần nhất</span>
+      </div>
+    </section>
+
+    <section class="lower-grid flag-console">
+      <article class="panel team-panel">
+        <div class="panel-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> PLAYER CONSOLE</div><h2 id="submit-title">Nộp flag</h2></div><span class="panel-badge">TEAM ACCESS</span></div>
+        <% if (submitTeam && submitTeam.banned) { %>
+        <p class="submit-warn" role="alert"><%= t('admin.flagBanMessage') %></p>
+        <% } else if (submitTeam) { %>
+        <p class="panel-copy">Nộp với tư cách đội <b><%= submitTeam.name %></b> · máy chủ dùng token của đội đang đăng nhập để cộng điểm.</p>
+        <p id="submit-unlinked" class="submit-warn" role="alert" hidden>Đội của bạn chưa được ghép với đội nào trên ForcAD (cần đội ForcAD tên <b><%= submitTeam.forcadName || '—' %></b>). Flag sẽ không được cộng điểm cho tới khi BTC tạo đội và đồng bộ token. Hãy liên hệ BTC.</p>
+        <form id="world-submit" data-my-teams="<%= JSON.stringify(submitTeam.arenaKeys) %>">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label for="flag-input">Flag <span>mỗi dòng một flag</span></label>
+          <textarea id="flag-input" name="flags" rows="3" required spellcheck="false" placeholder="Dán flag vào đây"></textarea>
+          <label for="fx-attacker">Đội của bạn <span>hiệu ứng trên sân đấu, không gửi lên ForcAD</span></label>
+          <select id="fx-attacker" disabled title="Cố định theo đội đang đăng nhập"><option value="">—</option></select>
+          <label for="fx-victim">Đội mục tiêu <span>tùy chọn</span></label>
+          <select id="fx-victim"><option value="">—</option></select>
+          <div class="form-foot"><button class="button button-primary" type="submit">GỬI FLAG <span>↗</span></button><button class="button button-quiet" type="reset">XÓA FLAG</button></div>
+        </form>
+        <pre id="world-submit-result" class="submit-result" role="status"></pre>
+        <% } else { %>
+        <p class="panel-copy">Đăng nhập để nộp flag: đội trưởng dùng email, thành viên dùng token đội.</p>
+        <a class="button button-primary" href="/login?next=/scoreboard">ĐĂNG NHẬP <span>↗</span></a>
+        <% } %>
+      </article>
+    </section>
+
+    <section class="lower-grid log-grid">
+      <article class="panel">
+        <div class="panel-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> BATTLE LOG</div><h2>Nhật ký chiến trường</h2></div></div>
+        <div id="world-feed" class="log-list" role="log" aria-live="polite"><div class="feed-empty">Chờ dữ liệu capture…</div></div>
+      </article>
+      <article class="panel">
+        <div class="panel-head"><div><div class="eyebrow"><span class="eyebrow-line"></span> CHECKER</div><h2>Checker chronicle</h2></div></div>
+        <div id="world-checks" class="log-list"><div class="feed-empty">Chờ dữ liệu checker…</div></div>
+      </article>
+    </section>
+
+    <footer class="footer"><span>MEKODATACTF <b>·</b> WORLD ARENA</span><span>Hiệu ứng mô phỏng theo dữ liệu đã chấm, không thể hiện đội nào đang thực sự tấn công đội nào.</span><a href="/">TRANG CHỦ ↗</a></footer>
+  </main>
+</body>
+</html>
+
+

@@ -1,0 +1,160 @@
+/* ==========================================================
+   Bảng điểm ForcAD — nền tối, dữ liệu dạng số dễ so sánh.
+   File này không scoped: chứa token màu và khung lưới dùng chung
+   cho ScoreTable, Statuses, TeamScoreboard và TeamTaskLog.
+   ========================================================== */
+:root {
+    /* Cùng hệ màu với bảng Điều khiển round (public/round-control.js) */
+    --bg: #0d1118;
+    --bg-soft: #141a24;
+    --panel: #141a24;
+    --panel-hi: #19202d;
+    --line: #222a39;
+    --line-strong: #38445c;
+    --text: #e6eaf2;
+    --text-dim: #8b96ab;
+    --label: #7c8aa5;
+    --accent-teal: #60a5fa;
+    --accent: #3b82f6;
+    --accent-strong: #2563eb;
+    --good: #4ade80;
+    --bad: #f87171;
+    --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+    --sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* ----- Khung bảng ----- */
+.board {
+    --service-count: 1;
+    /* Cột dịch vụ được ưu tiên bề ngang; cột đội co lại lấy phần còn thừa. */
+    --grid: 3.5rem minmax(8rem, 1fr) minmax(8rem, 1fr) 8rem minmax(0, calc(var(--service-count) * 13rem));
+    display: flex;
+    flex-flow: column nowrap;
+    gap: 8px;
+    font-family: var(--sans);
+    color: var(--text);
+}
+
+.board--dense {
+    --grid: 3.2rem minmax(7rem, 1fr) minmax(7rem, 1fr) 7rem minmax(0, calc(var(--service-count) * 10rem));
+    font-size: 0.94em;
+}
+
+.board-head,
+.board-row {
+    display: grid;
+    grid-template-columns: var(--grid);
+    align-items: stretch;
+    gap: 10px;
+    padding: 10px 14px;
+}
+
+.board-head {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    align-items: center;
+    padding-top: 12px;
+    padding-bottom: 12px;
+    background: rgba(20, 26, 36, 0.94);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--text-dim);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.board-body {
+    display: flex;
+    flex-flow: column nowrap;
+    gap: 8px;
+}
+
+/* ----- Cột ----- */
+.col-rank {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.col-score {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    text-align: right;
+}
+
+.board-head .col-score {
+    justify-content: flex-end;
+}
+
+.col-services {
+    display: grid;
+    grid-template-columns: repeat(var(--service-count), minmax(0, 1fr));
+    gap: 8px;
+    min-width: 0;
+}
+
+.svc-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 0 4px;
+    color: var(--text);
+    letter-spacing: 0.08em;
+
+    &.clickable {
+        cursor: pointer;
+    }
+
+    &.clickable:hover .svc-head-name {
+        color: var(--accent-teal);
+    }
+}
+
+.svc-head-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ----- Nút biểu tượng dùng chung ----- */
+.icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75em;
+    height: 1.75em;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid var(--line-strong);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-dim);
+    font-size: 0.8em;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: var(--text);
+        border-color: var(--accent-teal);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--accent-teal);
+        outline-offset: 2px;
+    }
+}
+
+/* ----- Trạng thái trống ----- */
+.board-empty {
+    padding: 48px 16px;
+    text-align: center;
+    color: var(--text-dim);
+    border: 1px dashed var(--line);
+    border-radius: 12px;
+}

@@ -1,0 +1,34 @@
+{
+  "targets": [
+    {
+      "name": "attacker1",
+      "url": "http://192.0.2.10",
+      "kind": "identity",
+      "expected_node": "attacker1"
+    },
+    {
+      "name": "attacker2",
+      "url": "http://192.0.2.11",
+      "kind": "identity",
+      "expected_node": "attacker2"
+    },
+    {
+      "name": "attacker3",
+      "url": "http://192.0.2.12",
+      "kind": "identity",
+      "expected_node": "attacker3"
+    },
+    {
+      "name": "attacker4",
+      "url": "http://192.0.2.13",
+      "kind": "identity",
+      "expected_node": "attacker4"
+    },
+    {
+      "name": "servicedesk",
+      "url": "http://192.0.2.14",
+      "kind": "servicedesk",
+      "password_env": "CHECKER_SERVER_PASSWORD"
+    }
+  ]
+}

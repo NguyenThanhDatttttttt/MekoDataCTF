@@ -1,0 +1,148 @@
+<section class="section">
+  <div class="container narrow">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <p class="section-kicker mono"><%= isCaptain ? t('team.roleCaptain') : t('team.roleMember') %></p>
+          <h1><%= team.name %></h1>
+        </div>
+        <% if (isCaptain && canEdit) { %>
+          <a href="/team/edit" class="btn btn-primary"><%= t('team.edit') %></a>
+        <% } %>
+      </div>
+      <p><a class="btn btn-outline" href="/team/incidents"><%= t('nav.incidents') %></a></p>
+
+      <% if (!canEdit) { %><div class="alert alert-warning"><%= t('team.locked') %></div><% } %>
+      <% if (team.members.length < minMembers) { %>
+        <div class="alert alert-warning"><%= t('team.belowMin', { min: minMembers }) %></div>
+      <% } %>
+
+      <div class="token-box">
+        <div class="token-box-head">
+          <h2 class="token-box-title"><%= t('team.tokenTitle') %></h2>
+          <div class="token-actions">
+            <button type="button" class="btn btn-ghost btn-sm" data-token-toggle data-show="<%= t('team.tokenShow') %>" data-hide="<%= t('team.tokenHide') %>"><%= t('team.tokenShow') %></button>
+            <button type="button" class="btn btn-outline btn-sm" data-token-copy data-copy-failed="<%= t('team.tokenCopyFailed') %>" data-copied="<%= t('team.tokenCopied') %>"><%= t('team.tokenCopy') %></button>
+          </div>
+        </div>
+        <code class="token-value mono" data-token-value="<%= team.token %>" aria-live="polite">••••••••••••••••</code>
+        <p class="token-note muted"><%= t('team.tokenNote', { max: maxMembers }) %></p>
+      </div>
+
+      <dl class="details">
+        <dt><%= t('team.email') %></dt><dd><%= team.email %></dd>
+        <dt><%= t('team.school') %></dt><dd><%= team.school || '—' %></dd>
+        <dt><%= t('team.phone') %></dt><dd><%= team.phone || '—' %></dd>
+        <dt><%= t('team.registeredAt') %></dt><dd class="mono"><%= team.created_at %> UTC</dd>
+      </dl>
+
+      <h2 class="form-section-title"><%= t('team.members') %> (<%= team.members.length %>/<%= maxMembers %>)</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>#</th><th><%= t('team.fullName') %></th><th><%= t('team.studentId') %></th><th></th><th></th></tr>
+          </thead>
+          <tbody>
+            <% team.members.forEach(function (m, i) { %>
+              <tr>
+                <td><%= i + 1 %></td>
+                <td><%= m.full_name %><% if (m.user_id === userId) { %> <span class="muted">(<%= t('team.you') %>)</span><% } %></td>
+                <td class="mono"><%= m.student_id %></td>
+                <td>
+                  <% if (m.is_leader) { %><span class="badge badge-ok"><%= t('team.leader') %></span><% } %>
+                  <% if (m.user_id === null) { %><span class="badge badge-off" title="<%= t('team.noAccountHint') %>"><%= t('team.noAccount') %></span><% } %>
+                </td>
+                <td class="right">
+                  <% if (isCaptain && canEdit && m.user_id !== userId) { %>
+                    <form action="/team/members/<%= m.id %>/remove" method="post" class="inline-form" data-confirm="<%= t('team.confirmRemove', { name: m.full_name }) %>">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <button type="submit" class="btn btn-danger btn-sm"><%= t('team.removeMember') %></button>
+                    </form>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <% if (canEdit) { %>
+        <div class="form-actions">
+          <% if (isCaptain) { %>
+            <form action="/team/disband" method="post" class="inline-form" data-confirm="<%= t('team.confirmDisband', { team: team.name }) %>">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button type="submit" class="btn btn-danger"><%= t('team.disband') %></button>
+            </form>
+          <% } else { %>
+            <form action="/team/leave" method="post" class="inline-form" data-confirm="<%= t('team.confirmLeave', { team: team.name }) %>">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button type="submit" class="btn btn-danger"><%= t('team.leave') %></button>
+            </form>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container narrow">
+    <div class="card" id="writeup-card">
+      <div class="card-head">
+        <div>
+          <p class="section-kicker mono"><%= t('writeup.kicker') %></p>
+          <h2><%= t('writeup.title') %></h2>
+        </div>
+      </div>
+      <p class="muted"><%= t('writeup.hint', { max: writeupMaxMb, count: writeupMaxPerTeam }) %></p>
+
+      <form id="writeup-form" class="writeup-form"
+            data-csrf="<%= csrfToken %>"
+            data-max="<%= writeupMaxMb %>"
+            data-msg-uploading="<%= t('writeup.uploading') %>"
+            data-msg-ok="<%= t('writeup.ok') %>"
+            data-msg-toolarge="<%= t('writeup.err.tooLarge') %>"
+            data-msg-pick="<%= t('writeup.err.noFile') %>"
+            data-msg-neterr="<%= t('writeup.err.network') %>"
+            data-msg-delete="<%= t('writeup.delete') %>"
+            data-msg-empty="<%= t('writeup.empty') %>">
+        <input type="file" name="writeup" id="writeup-file"
+               accept=".zip,.7z,.rar,.gz,.tgz,.bz2,.tbz2,.xz,.txz,.zst,.tar" required>
+        <button type="submit" class="btn btn-primary"><%= t('writeup.submit') %></button>
+        <p class="writeup-status" id="writeup-status" role="status" aria-live="polite"></p>
+      </form>
+
+      <h3 class="form-section-title"><%= t('writeup.listTitle') %></h3>
+      <div class="table-wrap">
+        <table class="table" id="writeup-list">
+          <thead>
+            <tr>
+              <th><%= t('writeup.colFile') %></th>
+              <th><%= t('writeup.colSize') %></th>
+              <th><%= t('writeup.colAt') %></th>
+              <th class="right"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (!writeups.length) { %>
+              <tr data-empty><td colspan="4" class="muted"><%= t('writeup.empty') %></td></tr>
+            <% } %>
+            <% writeups.forEach(function (w) { %>
+              <tr data-id="<%= w.id %>">
+                <td><span class="badge badge-ok"><%= w.kind %></span> <%= w.original_name %></td>
+                <td class="mono"><%= (w.size / 1024 / 1024 < 1) ? (Math.max(1, Math.round(w.size / 1024)) + ' KB') : ((w.size / 1024 / 1024).toFixed(2) + ' MB') %></td>
+                <td class="mono"><%= w.created_at %> UTC</td>
+                <td class="right">
+                  <button type="button" class="btn btn-danger btn-sm" data-writeup-delete="<%= w.id %>"
+                          data-confirm="<%= t('writeup.confirmDelete') %>"><%= t('writeup.delete') %></button>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="/js/writeup.js" defer></script>

@@ -1,0 +1,36 @@
+# Independent Apache instance: never include the player instance's config.
+ServerRoot /etc/apache2
+ServerName meko-checker
+DefaultRuntimeDir /run/meko-checker-apache
+PidFile /run/meko-checker-apache/apache2.pid
+Mutex file:/run/meko-checker-apache default
+Listen {{ meko_addresses[inventory_hostname] }}:8082
+LoadModule mpm_prefork_module /usr/lib/apache2/modules/mod_mpm_prefork.so
+LoadModule authz_core_module /usr/lib/apache2/modules/mod_authz_core.so
+LoadModule authz_host_module /usr/lib/apache2/modules/mod_authz_host.so
+LoadModule proxy_module /usr/lib/apache2/modules/mod_proxy.so
+LoadModule proxy_http_module /usr/lib/apache2/modules/mod_proxy_http.so
+User www-data
+Group www-data
+ServerTokens Prod
+ServerSignature Off
+StartServers 2
+MinSpareServers 2
+MaxSpareServers 4
+ServerLimit 8
+MaxRequestWorkers 8
+MaxConnectionsPerChild 1000
+Timeout 10
+ProxyTimeout 10
+KeepAlive Off
+ProxyRequests Off
+ProxyPreserveHost On
+<Location "/">
+    Require ip 10.90.0.30
+</Location>
+ProxyPass / http://127.0.0.1:8081/ disablereuse=On connectiontimeout=2 timeout=10
+ProxyPassReverse / http://127.0.0.1:8081/
+ErrorLog /var/log/apache2/meko-checker-error.log
+LogLevel warn
+LogFormat "%h %l %u %t \"%r\" %>s %b %D" checker
+CustomLog /var/log/apache2/meko-checker-access.log checker

@@ -1,0 +1,7 @@
+[Unit]
+Wants=meko-boutique-checker.service
+
+[Service]
+Environment=MEKO_WEB_POOL=player
+Environment=PYTHONPATH=/usr/local/lib/meko-checker
+CPUWeight=100

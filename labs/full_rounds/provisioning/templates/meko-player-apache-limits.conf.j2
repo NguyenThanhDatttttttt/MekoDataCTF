@@ -1,0 +1,5 @@
+# Keep public frontend concurrency within the existing VM resource limits.
+<IfModule mpm_prefork_module>
+    MaxRequestWorkers 24
+    MaxConnectionsPerChild 1000
+</IfModule>

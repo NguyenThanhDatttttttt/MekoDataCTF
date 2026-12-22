@@ -1,0 +1,84 @@
+<% const fmt=value=>value?new Date(value).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour12:false}):'—'; %>
+<div class="incident-shell">
+  <div class="incident-heading"><a href="<%= base %>">← <%= L.back %></a><a class="incident-button" href="<%= base %>/<%= row.id %>"><%= L.refresh %></a></div>
+  <h1>SC-<%= String(row.id).padStart(5,'0') %> · <%= row.title %></h1>
+  <p><span class="incident-status state-<%= row.status %>"><%= L.statuses[row.status] %></span> · <%= L.team %>: <strong><%= row.team_name %></strong></p>
+  <% if(error){ %><p class="incident-error" role="alert"><%= error %></p><% } %>
+  <div class="incident-card"><dl class="incident-facts">
+    <dt><%= L.reporter %></dt><dd><%= row.reporter_name %></dd><dt><%= L.category %></dt><dd><%= L.categories[row.category] %></dd>
+    <dt><%= L.service %></dt><dd><%= row.service||'—' %></dd><dt><%= L.impact %></dt><dd><%= L.impacts[row.impact] %></dd>
+    <dt><%= L.detected %> (UTC+7)</dt><dd><%= fmt(row.detected_at) %></dd><dt><%= L.created %> (UTC+7)</dt><dd><%= fmt(row.created_at) %></dd>
+    <dt><%= L.firstResponse %></dt><dd><%= fmt(row.first_response_at) %></dd><dt><%= L.resolved %></dt><dd><%= fmt(row.resolved_at) %></dd>
+  </dl><h2><%= L.description %></h2><p class="incident-text"><%= row.description %></p>
+  <details><summary><%= L.context %></summary><% if(!context.available){ %><p><%= L.contextMissing %></p><% } %><% if(!context.competition_ref){ %><p><%= L.referenceMissing %></p><% } %><pre class="incident-text"><%= JSON.stringify(context,null,2) %></pre></details></div>
+
+  <% if(attachments.length){ %><details class="incident-card"><summary><%= L.evidence %> (<%= attachments.length %>)</summary>
+    <ul class="incident-files"><% attachments.forEach(file=>{ %><li><a href="<%= base %>/<%= row.id %>/attachments/<%= file.id %>" download><%= L.download %> · <%= file.filename %></a> · <%= Math.ceil(file.size/1024) %> KB<small>SHA-256: <%= file.sha256 %></small></li><% }) %></ul>
+  </details><% } %>
+
+  <section class="incident-card discussion" aria-labelledby="discussion-title">
+    <header class="discussion-heading"><h2 id="discussion-title"><%= L.thread %></h2><span>UTC+7</span></header>
+    <%
+      const tz = {timeZone: 'Asia/Ho_Chi_Minh'};
+      const dateFormat = new Intl.DateTimeFormat(lang, {...tz, day:'numeric', month:'long', year:'numeric'});
+      const timeFormat = new Intl.DateTimeFormat(lang, {...tz, hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'});
+      const icons = {
+        created: 'M6 3h9l3 3v15H6z M9 10h6 M9 14h5',
+        attachment: 'm8 13 6-6a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l9-9',
+        status: 'M4 8h15m-4-4 4 4-4 4 M20 16H5m4-4-4 4 4 4',
+        message: 'M4 4h16v12H9l-5 4z',
+        internal: 'M6 10h12v10H6z M9 10V7a3 3 0 1 1 6 0v3'
+      };
+      let previousDay = '';
+    %>
+    <ol class="discussion-feed"><% events.forEach(event => {
+      const data = JSON.parse(event.data_json);
+      const at = new Date(event.created_at);
+      const day = dateFormat.format(at);
+      const icon = event.internal ? icons.internal : icons[event.kind] || icons.message;
+      if (day !== previousDay) { previousDay = day; %>
+        <li class="discussion-day"><%= day %></li>
+      <% } %>
+      <li class="discussion-item <%= event.internal ? 'private-event' : '' %> <%= ['comment','reply'].includes(event.kind) ? 'message-event' : 'activity-event' %>">
+        <svg class="discussion-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="<%= icon %>"/></svg>
+        <article>
+          <header><strong><%= event.actor_name %></strong><span class="discussion-kind"><%= L.kinds[event.kind] || event.kind %></span>
+            <% if(event.internal){ %><span class="private-label"><%= L.internalBadge %></span><% } %>
+            <time datetime="<%= event.created_at %>" title="<%= fmt(event.created_at) %> UTC+7"><%= timeFormat.format(at) %></time>
+          </header>
+          <% if(event.body && !(event.kind === 'attachment' && event.files.length)){ %><p class="incident-text"><%= event.body %></p><% } %>
+          <% if(event.files.length){ %><ul class="message-files">
+            <% event.files.forEach(file => {
+              const url = base + '/' + row.id + '/attachments/' + file.id;
+              const photo = /\.(png|jpe?g)$/i.test(file.filename);
+            %><li><% if(photo){ %><a href="<%= url %>?view=1" target="_blank" rel="noopener">
+                <img src="<%= url %>?view=1" alt="" loading="lazy"><span><%= file.filename %></span>
+              </a><% } else { %><a href="<%= url %>" download><%= L.download %> · <%= file.filename %></a><% } %></li>
+            <% }) %>
+          </ul><% } %>
+          <% if(event.kind === 'status'){ %><p class="discussion-transition"><span><%= L.statuses[data.from] %></span> → <strong><%= L.statuses[data.to] %></strong></p><% } %>
+        </article>
+      </li>
+    <% }) %></ol>
+  <% if(row.status!=='closed'){ %><form action="<%= base %>/<%= row.id %>/comments" method="post" <% if (!uploadsPaused) { %>enctype="multipart/form-data"<% } %> class="incident-form discussion-compose">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% if(adminMode){ %><fieldset class="discussion-audience"><legend><%= L.audience %></legend>
+      <label><input type="radio" name="internal" value="0" <%= draft.internal==='1'?'':'checked' %>><span><%= L.toTeam %></span></label>
+      <label><input type="radio" name="internal" value="1" <%= draft.internal==='1'?'checked':'' %>><span><%= L.internalBadge %></span></label>
+    </fieldset><% } %>
+    <label><%= L.reply %><textarea name="body" rows="3" <%= remainingFiles && !uploadsPaused ? '' : 'required' %> maxlength="5000"><%= draft.body || '' %></textarea></label>
+    <% if(uploadsPaused){ %><p><%= L.uploadsPaused %></p><% } else if(remainingFiles > 0){ %><%- include('evidencePicker', {limit: remainingFiles, required: false}) %><% } %>
+    <button class="incident-button primary"><span class="send-reply"><%= L.send %></span><% if(adminMode){ %><span class="save-note"><%= L.saveNote %></span><% } %></button></form>
+  <% } else { %><p class="incident-notice"><%= L.closedHint %></p><% } %>
+  <% if(!adminMode&&row.status==='resolved'){ %><form action="<%= base %>/<%= row.id %>/close" method="post" class="incident-close-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="incident-button primary"><%= L.confirmClose %></button></form><% } %>
+  </section>
+
+  <% if(adminMode){ %><div class="incident-card"><h2><%= L.handling %></h2><form action="<%= base %>/<%= row.id %>/status" method="post" class="incident-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="updated_at" value="<%= row.updated_at %>">
+    <div class="incident-grid"><label><%= L.status %><select name="status"><% Object.entries(L.statuses).forEach(([key,label])=>{ %><option value="<%= key %>" <%= row.status===key?'selected':'' %>><%= label %></option><% }) %></select></label>
+    <label><%= L.priority %><select name="priority"><% Object.entries(L.priorities).forEach(([key,label])=>{ %><option value="<%= key %>" <%= row.priority===key?'selected':'' %>><%= label %></option><% }) %></select></label></div>
+    <label><%= L.assignee %><select name="assigned_to"><option value=""><%= L.unassigned %></option><% admins.forEach(admin=>{ %><option value="<%= admin.id %>" <%= row.assigned_to===admin.id?'selected':'' %>><%= admin.full_name||admin.email %></option><% }) %></select></label>
+    <label><%= L.reason %><textarea required name="body" rows="4" maxlength="5000"></textarea></label><label class="incident-check"><input type="checkbox" name="internal" value="1"> <%= L.internal %></label>
+    <button class="incident-button primary"><%= L.save %></button>
+  </form><p><a href="<%= base %>/<%= row.id %>/export.json"><%= L.download %> JSON</a></p></div><% } %>
+</div>

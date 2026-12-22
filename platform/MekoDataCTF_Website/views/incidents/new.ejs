@@ -1,0 +1,17 @@
+<div class="incident-shell">
+  <a href="<%= base %>">← <%= L.back %></a><h1><%= L.new %></h1><p class="incident-notice"><%= L.note %></p>
+  <% if(error){ %><p class="incident-error" role="alert"><%= error %></p><% } %>
+  <form action="<%= base %>" method="post" <% if (!uploadsPaused) { %>enctype="multipart/form-data"<% } %> class="incident-card incident-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label><%= L.subject %><input required name="title" minlength="5" maxlength="160" value="<%= form.title||'' %>"></label>
+    <div class="incident-grid"><label><%= L.category %><select name="category" required><% Object.entries(L.categories).forEach(([key,label])=>{ %><option value="<%= key %>" <%= form.category===key?'selected':'' %>><%= label %></option><% }) %></select></label>
+    <label><%= L.impact %><select name="impact" required><% Object.entries(L.impacts).forEach(([key,label])=>{ %><option value="<%= key %>" <%= form.impact===key?'selected':'' %>><%= label %></option><% }) %></select></label></div>
+    <label><%= L.service %><input name="service" maxlength="100" value="<%= form.service||'' %>"><small><%= L.serviceHint %></small></label>
+    <label><%= L.detected %><input required type="datetime-local" name="detected_at" value="<%= form.detected_at||new Date(Date.now()+7*3600000).toISOString().slice(0,16) %>"><small><%= L.detectedHint %></small></label>
+    <label><%= L.description %><textarea required name="description" minlength="10" maxlength="5000" rows="7"><%= form.description||'' %></textarea><small><%= L.descriptionHint %></small></label>
+    <% if (uploadsPaused) { %><p><%= L.uploadsPaused %></p><% } else { %>
+    <div><h2><%= L.evidence %></h2><%- include('evidencePicker', {limit: 5, required: false}) %></div>
+    <% } %>
+    <button class="incident-button primary"><%= L.submit %></button>
+  </form>
+</div>

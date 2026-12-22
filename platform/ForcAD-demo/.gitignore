@@ -1,0 +1,56 @@
+# .DS_Store
+# .idea
+# .vscode
+# __pycache__
+
+# docker_volumes
+
+# *config.yml
+# config_backup*.yml
+
+# checkers/*
+# !checkers/requirements.txt
+# !checkers/README.md
+# !checkers/_shared/
+# checkers/_shared/*
+# !checkers/_shared/*.py
+# !checkers/_template/
+# checkers/_template/*
+# !checkers/_template/*.py
+# !checkers/round1/
+# checkers/round1/rpc/
+# !checkers/meko_boutique/
+# checkers/meko_boutique/*
+# !checkers/meko_boutique/*.py
+# !checkers/mmoiws/
+# checkers/mmoiws/*
+# !checkers/mmoiws/crypto.py
+# !checkers/full_rounds/
+# checkers/full_rounds/*
+# !checkers/full_rounds/*.py
+# !checkers/full_rounds_crypto/
+# checkers/full_rounds_crypto/*
+# !checkers/full_rounds_crypto/*.py
+
+# *.env
+# /docker-compose-base.yml
+
+# node_modules/
+# .mypy_cache
+
+# /.version
+# /release
+# deploy/secrets/*
+# !deploy/secrets/.keep
+
+# deploy/kustomization.yml
+
+# .terraform
+# .terraform.*
+# !/deploy/terraform/.terraform.lock.hcl
+
+# terraform.tfstate*
+# /deploy/terraform/credentials.auto.tfvars
+# /deploy/terraform/credentials.auto.tfvars.json
+# # Ma bi mat cau noi tren may (khoi-dong/host_bridge.py)
+# backend/.host-bridge-token

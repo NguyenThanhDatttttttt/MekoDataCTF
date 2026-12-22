@@ -1,0 +1,62 @@
+<%
+function fmtSize(bytes) {
+  if (!bytes) return '0';
+  return bytes / 1024 / 1024 < 1
+    ? Math.max(1, Math.round(bytes / 1024)) + ' KB'
+    : (bytes / 1024 / 1024).toFixed(2) + ' MB';
+}
+%>
+<div class="a-toolbar">
+  <p class="a-sub"><%= t('admin.wrSummary', { count: totals.count, size: fmtSize(totals.bytes) }) %></p>
+  <div class="a-actions">
+    <% if (totals.count) { %>
+      <a href="/admin/writeups/export.zip" class="a-btn a-btn-primary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 19h14"/></svg>
+        <%= t('admin.wrExport') %>
+      </a>
+      <form action="/admin/writeups/clear" method="post" class="inline-form" data-confirm="<%= t('admin.wrConfirmClear') %>">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="a-btn a-btn-danger"><%= t('admin.wrClear') %></button>
+      </form>
+    <% } %>
+  </div>
+</div>
+
+<% if (!groups.length) { %>
+  <div class="a-card"><p class="a-empty"><%= t('admin.wrEmpty') %></p></div>
+<% } else { %>
+  <% groups.forEach(function (g) { %>
+    <div class="a-card">
+      <div class="a-card-head">
+        <h2><%= g.teamName %></h2>
+        <span class="a-pill"><%= g.items.length %></span>
+      </div>
+        <table class="a-table">
+          <thead>
+            <tr>
+              <th><%= t('writeup.colFile') %></th>
+              <th><%= t('writeup.colSize') %></th>
+              <th><%= t('writeup.colAt') %></th>
+              <th class="right"><%= t('admin.actions') %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% g.items.forEach(function (w) { %>
+              <tr>
+                <td><span class="a-pill"><%= w.kind %></span> <%= w.original_name %></td>
+                <td class="a-mono"><%= fmtSize(w.size) %></td>
+                <td class="a-mono"><%= w.created_at %> UTC</td>
+                <td class="right">
+                  <a href="/admin/writeups/<%= w.id %>/download" class="a-btn a-btn-soft a-btn-sm"><%= t('admin.wrDownload') %></a>
+                  <form action="/admin/writeups/<%= w.id %>/delete" method="post" class="inline-form" data-confirm="<%= t('admin.wrConfirmDelete') %>">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <button type="submit" class="a-btn a-btn-danger a-btn-sm"><%= t('admin.delete') %></button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+    </div>
+  <% }) %>
+<% } %>

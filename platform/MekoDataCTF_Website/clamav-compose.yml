@@ -1,0 +1,14 @@
+services:
+  clamd:
+    image: clamav/clamav:stable
+    ports:
+      - "127.0.0.1:${MEKO_CLAMD_PORT:-3310}:3310"
+    environment:
+      CLAMD_CONF_StreamMaxLength: 32M
+      CLAMD_CONF_AlertExceedsMax: "yes"
+    volumes:
+      - clamav_db:/var/lib/clamav
+    restart: unless-stopped
+
+volumes:
+  clamav_db:

@@ -1,0 +1,25 @@
+<section class="section">
+  <div class="container auth-wrap">
+    <div class="card auth-card">
+      <h1><%= t('otp.title') %></h1>
+      <p><%= t('otp.sent', { email }) %></p>
+      <p class="muted"><%= t('otp.hint') %></p>
+      <%- include('../partials/errors') %>
+      <form action="/register/verify" method="post" class="form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label>
+          <span><%= t('otp.code') %></span>
+          <input type="text" name="otp" inputmode="numeric" autocomplete="one-time-code"
+            pattern="[0-9]{6}" minlength="6" maxlength="6" required autofocus>
+        </label>
+        <button type="submit" class="btn btn-primary btn-block"><%= t('otp.submit') %></button>
+      </form>
+      <form action="/register/resend" method="post" class="form otp-resend-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn btn-outline btn-block"><%= t('otp.resend') %></button>
+      </form>
+      <p class="muted"><%= t('otp.resendHint') %></p>
+      <p class="center"><a href="/register"><%= t('otp.changeEmail') %></a></p>
+    </div>
+  </div>
+</section>

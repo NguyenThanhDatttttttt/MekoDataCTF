@@ -1,0 +1,40 @@
+[Unit]
+Description=Meko Boutique dedicated checker Waitress
+After=network.target meko-boutique.service
+PartOf=meko-boutique.service
+BindsTo=meko-boutique.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+User=meko-web
+Group=meko-web
+WorkingDirectory=/opt/meko-boutique
+Environment=TEAM_ID={{ inventory_hostname }}
+Environment=MEKO_DATA=/var/lib/meko-boutique
+Environment=HOST=127.0.0.1
+Environment=PORT=8080
+Environment=CHECKER_PORT=8081
+Environment=MEKO_WEB_POOL=checker
+Environment=PYTHONPATH=/usr/local/lib/meko-checker
+EnvironmentFile=/etc/meko-boutique/staff.env
+ExecStart=/usr/bin/python3 /opt/meko-boutique/app.py
+Restart=on-failure
+RestartSec=2
+CPUWeight=200
+CPUQuota=100%
+MemoryMax=512M
+MemorySwapMax=0
+TasksMax=24
+LimitNOFILE=128
+LimitFSIZE=128M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/meko-boutique
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
